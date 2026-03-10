@@ -1,0 +1,197 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Quiz de Física | ScienceLab</title>
+
+<style>
+body {
+  background: radial-gradient(circle,#0f172a,#020617);
+  color: white;
+  font-family: -apple-system,BlinkMacSystemFont,sans-serif;
+  text-align: center;
+  padding: 40px;
+  margin: 0;
+}
+.quiz-container {
+  max-width: 700px;
+  margin: auto;
+  background: rgba(255,255,255,0.05);
+  padding: 40px;
+  border-radius: 20px;
+  backdrop-filter: blur(10px);
+}
+.progress { height: 10px; background: #1e293b; border-radius: 10px; margin-bottom: 30px; overflow: hidden; }
+.progress-bar { height: 100%; width: 0%; background: linear-gradient(90deg,#3b82f6,#22c55e); transition: 0.5s; }
+.answer { display:block; width:100%; margin:12px 0; padding:14px; border:none; border-radius:12px; background: rgba(255,255,255,0.08); color:white; font-size:16px; cursor:pointer; transition: transform 0.3s, background 0.3s, box-shadow 0.3s; box-shadow:0 3px 8px rgba(59,130,246,0.3);}
+.answer:hover { transform: scale(1.05); background: rgba(255,255,255,0.15); box-shadow:0 6px 20px rgba(59,130,246,0.5);}
+.correct { background: #16a34a !important; animation: correctAnim 0.5s; }
+.wrong { background: #dc2626 !important; animation: wrongAnim 0.4s; }
+@keyframes correctAnim {0%{transform:scale(1)}50%{transform:scale(1.1)}100%{transform:scale(1)}}
+@keyframes wrongAnim {0%{transform:translateX(0)}25%{transform:translateX(-8px)}50%{transform:translateX(8px)}75%{transform:translateX(-8px)}100%{transform:translateX(0)}}
+#result { margin-top:10px; font-size:20px; min-height:28px; }
+#explanation { margin-top:15px; font-size:16px; font-style:italic; color:#a5b4fc; min-height:40px; }
+.score { margin-top:20px; font-size:18px; font-weight:600; }
+#exitBtn, #backBtn, #nextBtn { margin:10px 5px; padding:10px 18px; border-radius:14px; border:none; background: rgba(65, 180, 247, 0.8); color:white; font-size:16px; cursor:pointer; transition: background 0.3s ease; }
+#exitBtn:hover, #backBtn:hover, #nextBtn:hover { background: rgb(84, 168, 236); }
+.category-btn { display:inline-block; margin:8px; padding:12px 20px; border-radius:12px; border:none; background: rgba(59,130,246,0.8); color:white; font-size:16px; cursor:pointer; transition: transform 0.3s, background 0.3s;}
+.category-btn:hover { transform: scale(1.05); background: rgba(59,130,246,1);}
+#num-questions { width:80px; padding:6px; border-radius:8px; border:none; font-size:16px; text-align:center; margin-left:8px; }
+</style>
+</head>
+
+<body>
+<div class="quiz-container">
+<h1>🧠 Quiz de Física</h1>
+
+<button id="exitBtn" title="Salir del quiz">⏹ Salir</button>
+<button id="backBtn" title="Volver al menú de categorías">🔙 Volver</button>
+
+<div id="category-select">
+  <h2>Elige la categoría:</h2>
+  <button class="category-btn" onclick="prepareQuiz('cinematica')">⚡ Cinemática</button>
+  <button class="category-btn" onclick="prepareQuiz('electricidad')">🧲 Electricidad</button>
+  <button class="category-btn" onclick="prepareQuiz('gravedad')">🪐 Gravedad</button>
+</div>
+
+<div id="num-select" style="display:none;">
+  <h3>¿Cuántas preguntas quieres responder?</h3>
+  <input type="number" id="num-questions" min="1" max="20" value="5">
+  <button class="category-btn" onclick="startQuizWithNumber()">Comenzar Quiz</button>
+</div>
+
+<div id="quiz" style="display:none">
+  <div class="progress"><div class="progress-bar" id="progress"></div></div>
+  <h2 id="question"></h2>
+  <div id="answers"></div>
+  <p id="result"></p>
+  <p id="explanation"></p>
+  <button id="nextBtn" style="display:none;">Siguiente ➡️</button>
+  <p class="score">Puntuación: <span id="score">0</span></p>
+</div>
+
+</div>
+
+<script>
+// ===== Banco de preguntas con explicaciones =====
+const questionBanks = {
+  cinematica:[
+    {question:"¿Unidad de fuerza?", answers:["Newton","Volt","Joule","Pascal"], correct:0, explanation:"La unidad de fuerza en el SI es el Newton (N)."},
+    {question:"Velocidad = ?", answers:["distancia/tiempo","masa/volumen","energía/tiempo","fuerza/distancia"], correct:0, explanation:"La velocidad se define como distancia dividida entre tiempo."},
+    {question:"¿Qué partícula tiene carga negativa?", answers:["Protón","Electrón","Neutrón","Ión"], correct:1, explanation:"El electrón tiene carga negativa; el protón carga positiva y el neutrón neutra."},
+    {question:"Aceleración = ?", answers:["Δv/Δt","F/m","v×t","d/t²"], correct:0, explanation:"Aceleración es cambio de velocidad dividido por tiempo."},
+    {question:"Ley de Newton principal", answers:["F=ma","E=mc²","V=IR","p=mv"], correct:0, explanation:"La segunda ley de Newton indica F=ma."}
+  ],
+  electricidad:[
+    {question:"Ley de Ohm relaciona...", answers:["Voltaje, Corriente, Resistencia","Fuerza, Masa, Aceleración","Energía, Tiempo, Potencia","Campo Magnético, Corriente, Voltaje"], correct:0, explanation:"La ley de Ohm establece V=I*R, relacionando voltaje, corriente y resistencia."},
+    {question:"Unidad de corriente", answers:["Amperio","Volt","Newton","Joule"], correct:0, explanation:"La unidad de corriente eléctrica es el amperio (A)."},
+    {question:"Voltaje = ?", answers:["V=I*R","F=ma","E=mc²","p=mv"], correct:0, explanation:"Voltaje es la diferencia de potencial V=I*R según Ohm."}
+  ],
+  gravedad:[
+    {question:"Constante de gravedad aprox.", answers:["9.8 m/s²","5 m/s²","15 m/s²","1 m/s²"], correct:0, explanation:"La aceleración debido a la gravedad en la Tierra es aproximadamente 9.8 m/s²."},
+    {question:"Fórmula de peso", answers:["P=m*g","F=ma","E=mc²","V=IR"], correct:0, explanation:"El peso se calcula multiplicando masa por gravedad: P=m*g."},
+    {question:"Velocidad de caída libre depende de...", answers:["Altura y gravedad","Masa","Temperatura","Tiempo"], correct:0, explanation:"En caída libre, la velocidad depende de la altura y la gravedad, no de la masa."}
+  ]
+};
+
+// ===== Variables =====
+let quiz = [], current = 0, score = 0, selectedCategory = '', numQuestions = 5
+const categorySelect = document.getElementById("category-select")
+const numSelect = document.getElementById("num-select")
+const quizDiv = document.getElementById("quiz")
+const questionEl = document.getElementById("question")
+const answersDiv = document.getElementById("answers")
+const resultEl = document.getElementById("result")
+const explanationEl = document.getElementById("explanation")
+const progressBar = document.getElementById("progress")
+const scoreEl = document.getElementById("score")
+const exitBtn = document.getElementById("exitBtn")
+const backBtn = document.getElementById("backBtn")
+const nextBtn = document.getElementById("nextBtn")
+const numInput = document.getElementById("num-questions")
+let waitingNext = false
+
+function prepareQuiz(category){
+  selectedCategory = category
+  categorySelect.style.display = "none"
+  numSelect.style.display = "block"
+  numInput.value = Math.min(questionBanks[category].length,5)
+}
+
+function startQuizWithNumber(){
+  const bank = questionBanks[selectedCategory] || []
+  numQuestions = Math.min(Number(numInput.value), bank.length)
+  quiz = shuffleQuestions(bank).slice(0,numQuestions)
+  current = 0
+  score = 0
+  scoreEl.innerText = score
+  progressBar.style.width = "0%"
+  numSelect.style.display = "none"
+  quizDiv.style.display = "block"
+  loadQuestion()
+}
+
+// ===== Shuffle preguntas y respuestas manteniendo la correcta =====
+function shuffleQuestions(array){
+  return array.map(q=>{
+    const answers = q.answers.map((a,i)=>({a,i}))
+    const shuffled = answers.map(v=>({v,sort:Math.random()})).sort((a,b)=>a.sort-b.sort).map(({v})=>v)
+    const newCorrect = shuffled.findIndex(o=>o.i === q.correct)
+    return {question:q.question, answers: shuffled.map(o=>o.a), correct:newCorrect, explanation:q.explanation}
+  }).sort(()=>Math.random()-0.5)
+}
+
+function loadQuestion(){
+  if(current >= quiz.length) return finishQuiz()
+  waitingNext = false
+  const q = quiz[current]
+  questionEl.innerText = q.question
+  answersDiv.innerHTML = ""
+  explanationEl.innerText = ""
+  nextBtn.style.display = "none"
+  q.answers.forEach((answer,index)=>{
+    const btn = document.createElement("button")
+    btn.classList.add("answer")
+    btn.innerText = answer
+    btn.onclick = ()=> selectAnswer(btn,index)
+    answersDiv.appendChild(btn)
+  })
+  updateProgress()
+}
+
+function selectAnswer(button,index){
+  if(waitingNext) return
+  const q = quiz[current]
+  const correct = q.correct
+  const buttons = document.querySelectorAll(".answer")
+  buttons.forEach((btn,i)=>{ btn.disabled = true; if(i===correct) btn.classList.add("correct") })
+  if(index===correct){ score+=10; resultEl.innerText="Correcto 🚀" }
+  else{ button.classList.add("wrong"); resultEl.innerText="Incorrecto ❌" }
+  explanationEl.innerText = q.explanation
+  scoreEl.innerText = score
+  nextBtn.style.display = "inline-block"
+  waitingNext = true
+}
+
+nextBtn.onclick = ()=>{
+  current++
+  loadQuestion()
+}
+
+function updateProgress(){ progressBar.style.width = ((current)/quiz.length)*100 + "%" }
+function finishQuiz(){ 
+  questionEl.innerText="🎉 Quiz completado"
+  answersDiv.innerHTML=""
+  resultEl.innerText=""
+  explanationEl.innerText=""
+  progressBar.style.width="100%"
+  alert("¡Tu puntuación final: "+score+" puntos!") 
+}
+
+exitBtn.onclick = ()=>{ location.href="../index.html" }
+backBtn.onclick = ()=>{ quizDiv.style.display="none"; numSelect.style.display="none"; categorySelect.style.display="block" }
+
+</script>
+</body>
+</html>

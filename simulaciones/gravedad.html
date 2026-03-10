@@ -1,0 +1,209 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<title>Simulación de Gravedad Cósmica</title>
+<style>
+body{
+  background:black;
+  color:white;
+  text-align:center;
+  font-family:sans-serif;
+  overflow:hidden;
+  margin:0;
+  padding:0;
+}
+
+canvas{
+  display:block;
+  margin:30px auto;
+}
+
+/* Botón volver */
+#backButton {
+  position: fixed;
+  top: 20px;
+  right: 20px;
+  background: #f97316;
+  color: white;
+  border: none;
+  padding: 10px 15px;
+  border-radius: 8px;
+  cursor: pointer;
+  font-weight: bold;
+  font-size: 14px;
+  transition: transform 0.3s, box-shadow 0.3s;
+  z-index: 10;
+}
+#backButton:hover {
+  transform: scale(1.2);
+  box-shadow: 0 4px 12px rgba(249,115,22,0.7);
+}
+
+/* Tooltip */
+.tooltip {
+  position: fixed;
+  left: 10px;
+  top: 60px;
+  background: rgba(0,0,0,0.8);
+  color: #fff;
+  padding: 8px 12px;
+  border-radius: 6px;
+  font-size: 14px;
+  pointer-events: none;
+  z-index: 10;
+}
+</style>
+</head>
+<body>
+
+<h1>🪐 Simulación Cósmica de Gravedad</h1>
+<button id="backButton" onclick="window.history.back()">← Volver</button>
+<div class="tooltip" id="tooltip">Hover sobre un objeto para info</div>
+<canvas id="space" width="800" height="600"></canvas>
+
+<script>
+const canvas = document.getElementById("space");
+const ctx = canvas.getContext("2d");
+const tooltip = document.getElementById("tooltip");
+
+// Planeta principal
+let planet = { x:400, y:300, mass:10000, radius:30, alpha:0 };
+
+// Satélites con posición 3D
+let satellites = [
+  {x:200, y:0, z:0, vx:0, vy:2, vz:0, radius:8, alpha:0},
+  {x:600, y:0, z:0, vx:0, vy:-1.5, vz:0, radius:6, alpha:0},
+  {x:400, y:0, z:100, vx:1.5, vy:0, vz:0, radius:5, alpha:0}
+];
+
+// Proyección 3D
+function project(x, y, z){
+  let scale = 400/(400+z);
+  return {
+    x: planet.x + (x-planet.x)*scale,
+    y: planet.y + (y-planet.y)*scale,
+    scale: scale
+  };
+}
+
+// Actualización física
+function update(){
+  satellites.forEach(sat => {
+    let dx = planet.x - sat.x;
+    let dy = planet.y - sat.y;
+    let dz = 0 - sat.z;
+    let distance = Math.sqrt(dx*dx + dy*dy + dz*dz);
+    let force = planet.mass / (distance*distance);
+
+    sat.vx += force * dx / distance * 0.02;
+    sat.vy += force * dy / distance * 0.02;
+    sat.vz += force * dz / distance * 0.02;
+
+    sat.x += sat.vx;
+    sat.y += sat.vy;
+    sat.z += sat.vz;
+
+    // Órbita suave 3D
+    let angle = 0.005;
+    let cosA = Math.cos(angle);
+    let sinA = Math.sin(angle);
+    let x = sat.x - planet.x;
+    let z = sat.z - 0;
+    sat.x = x*cosA - z*sinA + planet.x;
+    sat.z = x*sinA + z*cosA;
+  });
+
+  // Aparición gradual
+  if(planet.alpha<1) planet.alpha += 0.01;
+  satellites.forEach(sat=>{
+    if(sat.alpha<1) sat.alpha += 0.01;
+  });
+}
+
+// Dibujado cósmico
+function draw(){
+  ctx.clearRect(0,0,canvas.width,canvas.height);
+
+  // Fondo estrellado sutil
+  for(let i=0;i<2;i++){
+    ctx.fillStyle = `rgba(255,255,255,${Math.random()*0.1})`;
+    ctx.fillRect(Math.random()*canvas.width, Math.random()*canvas.height, 2,2);
+  }
+
+  // Planeta con glow y aparición gradual
+  ctx.fillStyle=`rgba(255,165,0,${planet.alpha})`;
+  ctx.shadowColor="orange";
+  ctx.shadowBlur=30*planet.alpha;
+  ctx.beginPath();
+  ctx.arc(planet.x,planet.y,planet.radius,0,Math.PI*2);
+  ctx.fill();
+  ctx.shadowBlur=0;
+
+  // Satélites con glow y aparición gradual
+  satellites.forEach(sat => {
+    const p = project(sat.x, sat.y, sat.z);
+    ctx.fillStyle=`rgba(255,255,255,${sat.alpha})`;
+    ctx.shadowColor="cyan";
+    ctx.shadowBlur=20*sat.alpha;
+    ctx.beginPath();
+    ctx.arc(p.x, p.y, sat.radius*p.scale, 0, Math.PI*2);
+    ctx.fill();
+    ctx.shadowBlur=0;
+  });
+}
+
+// Animación principal
+function animate(){
+  update();
+  draw();
+  requestAnimationFrame(animate);
+}
+
+animate();
+
+// Tooltip hover
+canvas.addEventListener("mousemove", (e)=>{
+  const rect = canvas.getBoundingClientRect();
+  const mx = e.clientX - rect.left;
+  const my = e.clientY - rect.top;
+  let info = "Hover sobre un objeto para info";
+
+  let dx = mx - planet.x;
+  let dy = my - planet.y;
+  if(Math.sqrt(dx*dx + dy*dy) <= planet.radius){
+    info = `Planeta\nMasa: ${planet.mass}\nRadio: ${planet.radius}`;
+  } else {
+    satellites.forEach((sat,i)=>{
+      const p = project(sat.x, sat.y, sat.z);
+      let dxs = mx - p.x;
+      let dys = my - p.y;
+      if(Math.sqrt(dxs*dxs + dys*dys) <= sat.radius*p.scale){
+        info = `Satélite ${i+1}\nVelocidad: (${sat.vx.toFixed(2)}, ${sat.vy.toFixed(2)}, ${sat.vz.toFixed(2)})\nDistancia: ${Math.sqrt((sat.x-planet.x)**2+(sat.y-planet.y)**2+(sat.z-0)**2).toFixed(2)}`;
+      }
+    });
+  }
+
+  tooltip.innerText = info;
+});
+
+// Click para agregar satélite
+canvas.addEventListener("click",(e)=>{
+  const rect = canvas.getBoundingClientRect();
+  const mx = e.clientX - rect.left;
+  const my = e.clientY - rect.top;
+
+  satellites.push({
+    x: mx,
+    y: my-planet.y,
+    z: (Math.random()-0.5)*200,
+    vx: (Math.random()-0.5)*2,
+    vy: (Math.random()-0.5)*2,
+    vz: (Math.random()-0.5)*2,
+    radius: 6 + Math.random()*4,
+    alpha:0
+  });
+});
+</script>
+</body>
+</html>

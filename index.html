@@ -1,0 +1,113 @@
+<!DOCTYPE html>
+<html lang="es">
+
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>ScienceLab</title>
+<link rel="stylesheet" href="style.css">
+</head>
+
+<body>
+
+<!-- fondo de particulas -->
+<canvas id="particles"></canvas>
+
+<!-- HEADER -->
+<header>
+<h1>⚛️ ScienceLab</h1>
+<input type="text" id="searchBar" placeholder="Buscar tema...">
+</header>
+
+<!-- HERO -->
+<section class="hero">
+<h2>Explora el Universo de la Ciencia</h2>
+<p>Aprende Física ⚡ y Química 🧪 con simulaciones interactivas</p>
+<button onclick="window.scrollTo({top:600,behavior:'smooth'})">Comenzar a aprender</button>
+</section>
+
+<!-- CONTENIDO -->
+<section class="container">
+
+<!-- CINEMATICA -->
+<div class="card">
+<h3>⚡ Cinemática</h3>
+<p>Movimiento, velocidad y aceleración.</p>
+<a href="lecciones/cinematica.html">
+<button>Aprender</button>
+</a>
+</div>
+
+<!-- ELECTRICIDAD -->
+<div class="card">
+<h3>🧲 Electricidad</h3>
+<p>Corriente, voltaje y circuitos.</p>
+<a href="lecciones/electricidad.html">
+<button>Aprender</button>
+</a>
+</div>
+
+<!-- TABLA PERIODICA -->
+<div class="card">
+<h3>🧪 Tabla Periódica</h3>
+<p>Conoce los elementos químicos.</p>
+<a href="lecciones/tabla-periodica.html">
+<button>Aprender</button>
+</a>
+</div>
+
+<!-- REACCIONES -->
+<div class="card">
+<h3>🔥 Reacciones Químicas</h3>
+<p>Cómo interactúan las sustancias.</p>
+<a href="lecciones/reacciones.html">
+<button>Aprender</button>
+</a>
+</div>
+
+<!-- SIMULACION ATOMO -->
+<div class="card">
+<h3>⚛️ Simulación de Átomo</h3>
+<p>Observa electrones orbitando el núcleo.</p>
+<a href="simulaciones/atomos.html">
+<button>Explorar</button>
+</a>
+</div>
+
+<!-- NUEVA CATEGORIA: ATOMOS AVANZADOS -->
+<div class="card">
+<h3>🧬 Átomos Avanzados</h3>
+<p>Interactúa con protones, neutrones y electrones en 3D con animaciones profesionales.</p>
+<a href="simulaciones/atomos-avanzados.html">
+<button>Explorar</button>
+</a>
+</div>
+
+<!-- SIMULACION GRAVEDAD -->
+<div class="card">
+<h3>🪐 Simulación de Gravedad</h3>
+<p>Mira cómo los planetas orbitan.</p>
+<a href="simulaciones/gravedad.html">
+<button>Explorar</button>
+</a>
+</div>
+
+<!-- QUIZ -->
+<div class="card">
+<h3>🧠 Quiz de Física</h3>
+<p>Pon a prueba tus conocimientos.</p>
+<a href="quiz/quiz-fisica.html">
+<button>Comenzar</button>
+</a>
+</div>
+
+</section>
+
+<!-- FOOTER -->
+<footer>
+<p>© 2026 ScienceLab — Plataforma de aprendizaje científico</p>
+</footer>
+
+<script src="script.js"></script>
+</body>
+</html>

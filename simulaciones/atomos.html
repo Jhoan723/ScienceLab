@@ -1,0 +1,293 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<title>Simulación de Átomo AI Pro 3D Avanzada</title>
+<style>
+body{
+  background:black;
+  color:white;
+  font-family:sans-serif;
+  overflow:hidden;
+  margin:0;
+  padding:0;
+  display:flex;
+  justify-content:center;
+  align-items:flex-start;
+  height:100vh;
+  gap:20px;
+}
+
+#leftPanel {
+  display:flex;
+  flex-direction:column;
+  align-items:flex-start;
+  margin-top:40px;
+  gap:20px;
+}
+
+canvas{
+  display:block;
+  margin-top:20px;
+  border:1px solid cyan;
+}
+
+h1{
+  text-shadow: 0 0 10px cyan;
+}
+
+#backButton {
+  background: rgba(0,0,0,0.7);
+  color: white;
+  border: 2px solid cyan;
+  padding: 10px 16px;
+  font-size: 16px;
+  font-weight: bold;
+  border-radius: 8px;
+  cursor: pointer;
+  transition: transform 0.3s, background 0.3s, box-shadow 0.3s;
+  display: flex;
+  align-items: center;
+  gap: 5px;
+}
+#backButton:hover {
+  transform: scale(1.2);
+  background: rgba(0,255,255,0.8);
+  box-shadow: 0 6px 20px rgba(0,255,255,0.6);
+}
+#backButton span {
+  display: inline-block;
+  transform: rotate(0deg);
+}
+
+#legend {
+  background: rgba(0,0,0,0.5);
+  padding: 12px 20px;
+  border-radius: 10px;
+  max-width:250px;
+  text-align:left;
+  line-height:1.5;
+  font-size:14px;
+  border: 1px solid cyan;
+}
+#legend b { color: cyan; }
+
+#particleButtons{
+  display:flex;
+  gap: 10px;
+  flex-wrap:wrap;
+}
+.particleBtn{
+  background: rgba(0,0,0,0.7);
+  border: 2px solid white;
+  color:white;
+  padding: 8px 12px;
+  border-radius:6px;
+  cursor:pointer;
+  transition: transform 0.3s, background 0.3s;
+}
+.particleBtn:hover{
+  transform: scale(1.2);
+  background: rgba(0,255,255,0.7);
+}
+
+/* Tooltip de partícula */
+#particleTooltip {
+  position:absolute;
+  padding:8px 12px;
+  background:rgba(0,0,0,0.8);
+  color:white;
+  border:1px solid cyan;
+  border-radius:6px;
+  pointer-events:none;
+  font-size:14px;
+  display:none;
+  white-space: nowrap;
+  z-index:1000;
+}
+</style>
+</head>
+<body>
+
+<div id="leftPanel">
+  <h1>⚛️ Simulación de Átomo</h1>
+  <div id="particleButtons">
+    <button class="particleBtn" data-type="proton">Protones</button>
+    <button class="particleBtn" data-type="neutron">Neutrones</button>
+    <button class="particleBtn" data-type="electron">Electrones</button>
+    <button class="particleBtn" data-type="all">Mostrar Todos</button>
+  </div>
+  <div id="legend">
+    <b>Núcleo:</b> Contiene protones y neutrones.<br>
+    <b>Electrones:</b> Orbitan alrededor del núcleo en órbitas elípticas simulando rotación 3D.<br>
+    <b>Partículas de energía:</b> Representan actividad atómica.<br>
+    <b>Giro 3D:</b> Las órbitas se proyectan con profundidad simulando rotación alrededor del eje Y.<br>
+    <b>Botones:</b> Resalta protones, neutrones o electrones con animación de zoom.
+  </div>
+  <button id="backButton"><span>⯇</span> Volver</button>
+</div>
+
+<canvas id="atomCanvas" width="600" height="600"></canvas>
+<div id="particleTooltip"></div>
+
+<script>
+const canvas = document.getElementById("atomCanvas");
+const ctx = canvas.getContext("2d");
+const cx = canvas.width / 2;
+const cy = canvas.height / 2;
+const tooltip = document.getElementById("particleTooltip");
+
+// ===== Núcleo (protones y neutrones) =====
+let nucleusParticles = [];
+for(let i=0;i<50;i++){ 
+  nucleusParticles.push({x: cx + Math.random()*15-7.5, y: cy + Math.random()*15-7.5, vx: (Math.random()-0.5)*0.6, vy: (Math.random()-0.5)*0.6, radius: 3, type:'proton', scale:1});
+}
+for(let i=0;i<50;i++){ 
+  nucleusParticles.push({x: cx + Math.random()*15-7.5, y: cy + Math.random()*15-7.5, vx: (Math.random()-0.5)*0.6, vy: (Math.random()-0.5)*0.6, radius: 3, type:'neutron', scale:1});
+}
+
+// ===== Electrones (3D virtual) =====
+let electrons = [
+  {rx: 120, ry: 80, rz: 60, angle: 0, speed: 0.02, color: 'cyan', type:'electron'},
+  {rx: 180, ry: 100, rz: 90, angle: Math.PI/2, speed: 0.015, color: 'lime', type:'electron'},
+  {rx: 240, ry: 140, rz: 80, angle: Math.PI, speed: 0.01, color: 'magenta', type:'electron'},
+  {rx: 80, ry: 50, rz: 40, angle: Math.PI/4, speed: 0.025, color: 'orange', type:'electron'},
+  {rx: 60, ry: 40, rz: 50, angle: Math.PI*3/2, speed: 0.03, color: 'yellow', type:'electron'}
+];
+
+// ===== Partículas de energía =====
+let energyParticles = [];
+
+// ===== Rotación global 3D =====
+let rotationY = 0;
+
+// ===== Selección de partículas =====
+let activeType = 'all';
+document.querySelectorAll('.particleBtn').forEach(btn=>{
+  btn.addEventListener('click',()=>{activeType = btn.dataset.type});
+});
+
+// ===== Funciones de dibujo =====
+function drawBackground(){
+  let grad = ctx.createRadialGradient(cx,cy,50,cx,cy,300);
+  grad.addColorStop(0,'#000');
+  grad.addColorStop(1,'#020317');
+  ctx.fillStyle = grad;
+  ctx.fillRect(0,0,canvas.width,canvas.height);
+}
+
+function drawNucleus(mouse){
+  ctx.shadowBlur=20;
+  nucleusParticles.forEach(p=>{
+    // Zoom animado
+    if(activeType==='all' || activeType===p.type){
+      p.scale += (1.5 - p.scale)*0.1;
+    }else{
+      p.scale += (1 - p.scale)*0.1;
+    }
+
+    ctx.fillStyle = p.type==='proton'?'red':'white';
+    ctx.shadowColor = ctx.fillStyle;
+    ctx.beginPath();
+    ctx.arc(p.x,p.y,p.radius*p.scale,0,Math.PI*2);
+    ctx.fill();
+
+    // Tooltip
+    if(mouse && Math.hypot(mouse.x - p.x, mouse.y - p.y) < p.radius*p.scale+5 && (activeType==='all'||activeType===p.type)){
+      tooltip.style.display = 'block';
+      tooltip.innerHTML = p.type==='proton' ? '<b>Protón</b><br>Carga: +1<br>Masa: 1u' : '<b>Neutrón</b><br>Carga: 0<br>Masa: 1u';
+      tooltip.style.left = mouse.x + 15 + 'px';
+      tooltip.style.top = mouse.y + 15 + 'px';
+    }
+  });
+}
+
+function project3D(x,y,z){
+  let cosRY = Math.cos(rotationY);
+  let sinRY = Math.sin(rotationY);
+  let px = x*cosRY - z*sinRY;
+  let pz = x*sinRY + z*cosRY;
+  let scale = 0.8 + 0.2*(pz/200);
+  let py = y*scale;
+  return {x: cx+px, y: cy+py, scale: scale};
+}
+
+function drawElectron(e, mouse){
+  let ex = e.rx * Math.cos(e.angle);
+  let ey = e.ry * Math.sin(e.angle);
+  let ez = e.rz * Math.sin(e.angle*0.5);
+
+  let p = project3D(ex, ey, ez);
+
+  ctx.fillStyle = (activeType==='all'||activeType==='electron')?e.color:'rgba(255,255,255,0.1)';
+  ctx.shadowBlur=25;
+  ctx.shadowColor=e.color;
+  ctx.beginPath();
+  ctx.arc(p.x,p.y,8*p.scale,0,Math.PI*2);
+  ctx.fill();
+
+  // Tooltip
+  if(mouse && Math.hypot(mouse.x - p.x, mouse.y - p.y) < 10*p.scale && (activeType==='all'||activeType==='electron')){
+    tooltip.style.display = 'block';
+    tooltip.innerHTML = '<b>Electrón</b><br>Carga: -1<br>Masa: 0.0005u';
+    tooltip.style.left = mouse.x + 15 + 'px';
+    tooltip.style.top = mouse.y + 15 + 'px';
+  }
+
+  e.angle += e.speed;
+}
+
+function drawOrbit(e){
+  ctx.strokeStyle = 'rgba(255,255,255,0.08)';
+  ctx.lineWidth = 1.5;
+  ctx.beginPath();
+  for(let t=0;t<=Math.PI*2;t+=0.01){
+    let ex = e.rx * Math.cos(t);
+    let ey = e.ry * Math.sin(t);
+    let ez = e.rz * Math.sin(t*0.5);
+    let p = project3D(ex,ey,ez);
+    if(t===0) ctx.moveTo(p.x,p.y);
+    else ctx.lineTo(p.x,p.y);
+  }
+  ctx.stroke();
+}
+
+function drawEnergy(){
+  energyParticles.forEach((p,i)=>{
+    ctx.fillStyle = `rgba(255,255,255,${p.alpha})`;
+    ctx.shadowBlur=10;
+    ctx.beginPath();
+    ctx.arc(p.x,p.y,3,0,Math.PI*2);
+    ctx.fill();
+    p.x += p.vx; p.y += p.vy;
+    p.alpha -=0.02;
+    if(p.alpha<=0) energyParticles.splice(i,1);
+  });
+}
+
+// ===== Animación principal =====
+let mouse = null;
+canvas.addEventListener('mousemove', e=>{mouse={x:e.offsetX, y:e.offsetY}});
+canvas.addEventListener('mouseleave', e=>{tooltip.style.display='none'; mouse=null});
+
+function animate(){
+  drawBackground();
+  drawNucleus(mouse);
+  electrons.forEach(drawOrbit);
+  electrons.forEach(e=>drawElectron(e, mouse));
+  if(Math.random()<0.4) energyParticles.push({x:cx,y:cy,vx:(Math.random()-0.5)*5,vy:(Math.random()-0.5)*5,alpha:1});
+  drawEnergy();
+  rotationY += 0.01;
+  requestAnimationFrame(animate);
+}
+
+animate();
+
+// ===== Botón volver =====
+document.getElementById("backButton").addEventListener("click",()=>{
+  window.history.back();
+});
+</script>
+
+</body>
+</html>

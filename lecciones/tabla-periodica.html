@@ -1,0 +1,296 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Tabla Periódica Completa | ScienceLab</title>
+
+<style>
+body {
+  background: radial-gradient(circle,#0f172a,#020617);
+  font-family: -apple-system, BlinkMacSystemFont, sans-serif;
+  color:white;
+  text-align:center;
+  padding:20px;
+  margin:0;
+}
+
+h1 {
+  margin-bottom:20px;
+}
+
+.table-container {
+  display:grid;
+  grid-template-columns:repeat(18,60px);
+  grid-auto-rows:60px;
+  gap:4px;
+  justify-content:center;
+  margin:auto;
+}
+
+/* Elementos */
+.element {
+  background:rgba(255,255,255,0.05);
+  border-radius:10px;
+  display:flex;
+  flex-direction:column;
+  justify-content:center;
+  align-items:center;
+  font-size:12px;
+  color:white;
+  cursor:pointer;
+  position:relative;
+  transition: transform 0.3s, background 0.3s, box-shadow 0.3s;
+}
+.element:hover {
+  transform:scale(1.15);
+  background:rgba(59,130,246,0.7);
+  box-shadow:0 6px 20px rgba(59,130,246,0.6);
+  z-index:10;
+}
+
+.symbol { font-size:18px; font-weight:bold; }
+.number { font-size:10px; position:absolute; top:4px; left:6px; }
+
+/* Tooltip */
+.tooltip {
+  visibility:hidden;
+  background-color:rgba(0,0,0,0.85);
+  color:#fff;
+  text-align:left;
+  padding:6px 10px;
+  border-radius:6px;
+  position:absolute;
+  bottom:100%;
+  left:50%;
+  transform:translateX(-50%);
+  font-size:12px;
+  opacity:0;
+  transition:opacity 0.3s;
+  white-space:nowrap;
+  pointer-events:none;
+}
+
+.element:hover .tooltip {
+  visibility:visible;
+  opacity:1;
+}
+
+/* Categorías por color */
+.element.alkali { background:#f97316; }
+.element.alkaline { background:#facc15; }
+.element.transition { background:#22c55e; }
+.element.posttransition { background:#10b981; }
+.element.metalloid { background:#a78bfa; }
+.element.nonmetal { background:#3b82f6; }
+.element.halogen { background:#f43f5e; }
+.element.noble { background:#0ea5e9; }
+.element.lanth { background:#14b8a6; }
+.element.actin { background:#e879f9; }
+
+</style>
+</head>
+<body>
+
+<h1>🧪 Tabla Periódica Completa</h1>
+<div class="table-container" id="periodic-table"></div>
+
+<script>
+// ===== Datos de los 118 elementos =====
+const elements = [
+{number:1,symbol:"H",name:"Hidrógeno",category:"nonmetal",group:1,period:1,mass:1.008},
+{number:2,symbol:"He",name:"Helio",category:"noble",group:18,period:1,mass:4.0026},
+{number:3,symbol:"Li",name:"Litio",category:"alkali",group:1,period:2,mass:6.94},
+{number:4,symbol:"Be",name:"Berilio",category:"alkaline",group:2,period:2,mass:9.0122},
+{number:5,symbol:"B",name:"Boro",category:"metalloid",group:13,period:2,mass:10.81},
+{number:6,symbol:"C",name:"Carbono",category:"nonmetal",group:14,period:2,mass:12.011},
+{number:7,symbol:"N",name:"Nitrógeno",category:"nonmetal",group:15,period:2,mass:14.007},
+{number:8,symbol:"O",name:"Oxígeno",category:"nonmetal",group:16,period:2,mass:15.999},
+{number:9,symbol:"F",name:"Flúor",category:"halogen",group:17,period:2,mass:18.998},
+{number:10,symbol:"Ne",name:"Neón",category:"noble",group:18,period:2,mass:20.180},
+{number:11,symbol:"Na",name:"Sodio",category:"alkali",group:1,period:3,mass:22.990},
+{number:12,symbol:"Mg",name:"Magnesio",category:"alkaline",group:2,period:3,mass:24.305},
+{number:13,symbol:"Al",name:"Aluminio",category:"posttransition",group:13,period:3,mass:26.982},
+{number:14,symbol:"Si",name:"Silicio",category:"metalloid",group:14,period:3,mass:28.085},
+{number:15,symbol:"P",name:"Fósforo",category:"nonmetal",group:15,period:3,mass:30.974},
+{number:16,symbol:"S",name:"Azufre",category:"nonmetal",group:16,period:3,mass:32.06},
+{number:17,symbol:"Cl",name:"Cloro",category:"halogen",group:17,period:3,mass:35.45},
+{number:18,symbol:"Ar",name:"Argón",category:"noble",group:18,period:3,mass:39.948},
+{number:19,symbol:"K",name:"Potasio",category:"alkali",group:1,period:4,mass:39.098},
+{number:20,symbol:"Ca",name:"Calcio",category:"alkaline",group:2,period:4,mass:40.078},
+{number:21,symbol:"Sc",name:"Escandio",category:"transition",group:3,period:4,mass:44.956},
+{number:22,symbol:"Ti",name:"Titanio",category:"transition",group:4,period:4,mass:47.867},
+{number:23,symbol:"V",name:"Vanadio",category:"transition",group:5,period:4,mass:50.942},
+{number:24,symbol:"Cr",name:"Cromo",category:"transition",group:6,period:4,mass:51.996},
+{number:25,symbol:"Mn",name:"Manganeso",category:"transition",group:7,period:4,mass:54.938},
+{number:26,symbol:"Fe",name:"Hierro",category:"transition",group:8,period:4,mass:55.845},
+{number:27,symbol:"Co",name:"Cobalto",category:"transition",group:9,period:4,mass:58.933},
+{number:28,symbol:"Ni",name:"Níquel",category:"transition",group:10,period:4,mass:58.693},
+{number:29,symbol:"Cu",name:"Cobre",category:"transition",group:11,period:4,mass:63.546},
+{number:30,symbol:"Zn",name:"Zinc",category:"transition",group:12,period:4,mass:65.38},
+{number:31,symbol:"Ga",name:"Galio",category:"posttransition",group:13,period:4,mass:69.723},
+{number:32,symbol:"Ge",name:"Germanio",category:"metalloid",group:14,period:4,mass:72.63},
+{number:33,symbol:"As",name:"Arsénico",category:"metalloid",group:15,period:4,mass:74.922},
+{number:34,symbol:"Se",name:"Selenio",category:"nonmetal",group:16,period:4,mass:78.971},
+{number:35,symbol:"Br",name:"Bromo",category:"halogen",group:17,period:4,mass:79.904},
+{number:36,symbol:"Kr",name:"Kriptón",category:"noble",group:18,period:4,mass:83.798},
+{number:37,symbol:"Rb",name:"Rubidio",category:"alkali",group:1,period:5,mass:85.468},
+{number:38,symbol:"Sr",name:"Estroncio",category:"alkaline",group:2,period:5,mass:87.62},
+{number:39,symbol:"Y",name:"Itrio",category:"transition",group:3,period:5,mass:88.906},
+{number:40,symbol:"Zr",name:"Circonio",category:"transition",group:4,period:5,mass:91.224},
+{number:41,symbol:"Nb",name:"Niobio",category:"transition",group:5,period:5,mass:92.906},
+{number:42,symbol:"Mo",name:"Molibdeno",category:"transition",group:6,period:5,mass:95.95},
+{number:43,symbol:"Tc",name:"Tecnecio",category:"transition",group:7,period:5,mass:98},
+{number:44,symbol:"Ru",name:"Rutenio",category:"transition",group:8,period:5,mass:101.07},
+{number:45,symbol:"Rh",name:"Rodio",category:"transition",group:9,period:5,mass:102.91},
+{number:46,symbol:"Pd",name:"Paladio",category:"transition",group:10,period:5,mass:106.42},
+{number:47,symbol:"Ag",name:"Plata",category:"transition",group:11,period:5,mass:107.87},
+{number:48,symbol:"Cd",name:"Cadmio",category:"transition",group:12,period:5,mass:112.41},
+{number:49,symbol:"In",name:"Indio",category:"posttransition",group:13,period:5,mass:114.82},
+{number:50,symbol:"Sn",name:"Estaño",category:"posttransition",group:14,period:5,mass:118.71},
+{number:51,symbol:"Sb",name:"Antimonio",category:"metalloid",group:15,period:5,mass:121.76},
+{number:52,symbol:"Te",name:"Telurio",category:"metalloid",group:16,period:5,mass:127.6},
+{number:53,symbol:"I",name:"Yodo",category:"halogen",group:17,period:5,mass:126.90},
+{number:54,symbol:"Xe",name:"Xenón",category:"noble",group:18,period:5,mass:131.29},
+{number:55,symbol:"Cs",name:"Cesio",category:"alkali",group:1,period:6,mass:132.91},
+{number:56,symbol:"Ba",name:"Bario",category:"alkaline",group:2,period:6,mass:137.33},
+{number:57,symbol:"La",name:"Lantano",category:"lanth",group:3,period:6,mass:138.91},
+{number:58,symbol:"Ce",name:"Cerio",category:"lanth",group:3,period:6,mass:140.12},
+{number:59,symbol:"Pr",name:"Praseodimio",category:"lanth",group:3,period:6,mass:140.91},
+{number:60,symbol:"Nd",name:"Neodimio",category:"lanth",group:3,period:6,mass:144.24},
+{number:61,symbol:"Pm",name:"Prometio",category:"lanth",group:3,period:6,mass:145},
+{number:62,symbol:"Sm",name:"Samario",category:"lanth",group:3,period:6,mass:150.36},
+{number:63,symbol:"Eu",name:"Europio",category:"lanth",group:3,period:6,mass:151.96},
+{number:64,symbol:"Gd",name:"Gadolinio",category:"lanth",group:3,period:6,mass:157.25},
+{number:65,symbol:"Tb",name:"Terbio",category:"lanth",group:3,period:6,mass:158.93},
+{number:66,symbol:"Dy",name:"Disprosio",category:"lanth",group:3,period:6,mass:162.50},
+{number:67,symbol:"Ho",name:"Holmio",category:"lanth",group:3,period:6,mass:164.93},
+{number:68,symbol:"Er",name:"Erbio",category:"lanth",group:3,period:6,mass:167.26},
+{number:69,symbol:"Tm",name:"Tulio",category:"lanth",group:3,period:6,mass:168.93},
+{number:70,symbol:"Yb",name:"Iterbio",category:"lanth",group:3,period:6,mass:173.05},
+{number:71,symbol:"Lu",name:"Lutecio",category:"lanth",group:3,period:6,mass:174.97},
+{number:72,symbol:"Hf",name:"Hafnio",category:"transition",group:4,period:6,mass:178.49},
+{number:73,symbol:"Ta",name:"Tantalio",category:"transition",group:5,period:6,mass:180.95},
+{number:74,symbol:"W",name:"Wolframio",category:"transition",group:6,period:6,mass:183.84},
+{number:75,symbol:"Re",name:"Renio",category:"transition",group:7,period:6,mass:186.21},
+{number:76,symbol:"Os",name:"Osmio",category:"transition",group:8,period:6,mass:190.23},
+{number:77,symbol:"Ir",name:"Iridio",category:"transition",group:9,period:6,mass:192.22},
+{number:78,symbol:"Pt",name:"Platino",category:"transition",group:10,period:6,mass:195.08},
+{number:79,symbol:"Au",name:"Oro",category:"transition",group:11,period:6,mass:196.97},
+{number:80,symbol:"Hg",name:"Mercurio",category:"transition",group:12,period:6,mass:200.59},
+{number:81,symbol:"Tl",name:"Talio",category:"posttransition",group:13,period:6,mass:204.38},
+{number:82,symbol:"Pb",name:"Plomo",category:"posttransition",group:14,period:6,mass:207.2},
+{number:83,symbol:"Bi",name:"Bismuto",category:"posttransition",group:15,period:6,mass:208.98},
+{number:84,symbol:"Po",name:"Polonio",category:"metalloid",group:16,period:6,mass:209},
+{number:85,symbol:"At",name:"Astato",category:"halogen",group:17,period:6,mass:210},
+{number:86,symbol:"Rn",name:"Radón",category:"noble",group:18,period:6,mass:222},
+{number:87,symbol:"Fr",name:"Francio",category:"alkali",group:1,period:7,mass:223},
+{number:88,symbol:"Ra",name:"Radio",category:"alkaline",group:2,period:7,mass:226},
+{number:89,symbol:"Ac",name:"Actinio",category:"actin",group:3,period:7,mass:227},
+{number:90,symbol:"Th",name:"Torio",category:"actin",group:3,period:7,mass:232.04},
+{number:91,symbol:"Pa",name:"Protactinio",category:"actin",group:3,period:7,mass:231.04},
+{number:92,symbol:"U",name:"Uranio",category:"actin",group:3,period:7,mass:238.03},
+{number:93,symbol:"Np",name:"Neptunio",category:"actin",group:3,period:7,mass:237},
+{number:94,symbol:"Pu",name:"Plutonio",category:"actin",group:3,period:7,mass:244},
+{number:95,symbol:"Am",name:"Americio",category:"actin",group:3,period:7,mass:243},
+{number:96,symbol:"Cm",name:"Curio",category:"actin",group:3,period:7,mass:247},
+{number:97,symbol:"Bk",name:"Berkelio",category:"actin",group:3,period:7,mass:247},
+{number:98,symbol:"Cf",name:"Californio",category:"actin",group:3,period:7,mass:251},
+{number:99,symbol:"Es",name:"Einsteinio",category:"actin",group:3,period:7,mass:252},
+{number:100,symbol:"Fm",name:"Fermio",category:"actin",group:3,period:7,mass:257},
+{number:101,symbol:"Md",name:"Mendelevio",category:"actin",group:3,period:7,mass:258},
+{number:102,symbol:"No",name:"Nobelio",category:"actin",group:3,period:7,mass:259},
+{number:103,symbol:"Lr",name:"Lawrencio",category:"actin",group:3,period:7,mass:262},
+{number:104,symbol:"Rf",name:"Rutherfordio",category:"transition",group:4,period:7,mass:267},
+{number:105,symbol:"Db",name:"Dubnio",category:"transition",group:5,period:7,mass:268},
+{number:106,symbol:"Sg",name:"Seaborgio",category:"transition",group:6,period:7,mass:269},
+{number:107,symbol:"Bh",name:"Bohrio",category:"transition",group:7,period:7,mass:270},
+{number:108,symbol:"Hs",name:"Hassio",category:"transition",group:8,period:7,mass:277},
+{number:109,symbol:"Mt",name:"Meitnerio",category:"transition",group:9,period:7,mass:278},
+{number:110,symbol:"Ds",name:"Darmstadtio",category:"transition",group:10,period:7,mass:281},
+{number:111,symbol:"Rg",name:"Roentgenio",category:"transition",group:11,period:7,mass:282},
+{number:112,symbol:"Cn",name:"Copernicio",category:"transition",group:12,period:7,mass:285},
+{number:113,symbol:"Nh",name:"Nihonio",category:"posttransition",group:13,period:7,mass:286},
+{number:114,symbol:"Fl",name:"Flerovio",category:"posttransition",group:14,period:7,mass:289},
+{number:115,symbol:"Mc",name:"Moscovio",category:"posttransition",group:15,period:7,mass:288},
+{number:116,symbol:"Lv",name:"Livermorio",category:"posttransition",group:16,period:7,mass:293},
+{number:117,symbol:"Ts",name:"Tenesino",category:"halogen",group:17,period:7,mass:294},
+{number:118,symbol:"Og",name:"Oganesón",category:"noble",group:18,period:7,mass:294}
+];
+
+// ===== Tabla principal =====
+const table = document.getElementById("periodic-table");
+for(let p=1; p<=7; p++){
+  for(let g=1; g<=18; g++){
+    if((p===6 && g>2 && g<4) || (p===7 && g>2 && g<4)) continue;
+    const el = elements.find(e => e.period===p && e.group===g);
+    const div = document.createElement("div");
+    div.classList.add("element");
+    if(el) div.classList.add(el.category);
+    div.innerHTML = el ? `
+      <span class="number">${el.number}</span>
+      <span class="symbol">${el.symbol}</span>
+      <div class="tooltip">
+        ${el.name} (${el.symbol})<br>
+        Masa: ${el.mass}<br>
+        Grupo: ${el.group}, Período: ${el.period}<br>
+        Categoría: ${el.category}
+      </div>
+    ` : ``;
+    table.appendChild(div);
+  }
+}
+
+// ===== Lantánidos =====
+const lanthContainer = document.createElement("div");
+lanthContainer.style.display="grid";
+lanthContainer.style.gridTemplateColumns="repeat(15,60px)";
+lanthContainer.style.gap="4px";
+lanthContainer.style.justifyContent="center";
+lanthContainer.style.marginTop="10px";
+
+elements.filter(e=>e.number>=57 && e.number<=71).forEach(el=>{
+  const div = document.createElement("div");
+  div.classList.add("element", el.category);
+  div.innerHTML = `
+    <span class="number">${el.number}</span>
+    <span class="symbol">${el.symbol}</span>
+    <div class="tooltip">
+      ${el.name} (${el.symbol})<br>
+      Masa: ${el.mass}<br>
+      Grupo: ${el.group}, Período: ${el.period}<br>
+      Categoría: ${el.category}
+    </div>
+  `;
+  lanthContainer.appendChild(div);
+});
+table.parentNode.appendChild(lanthContainer);
+
+// ===== Actínidos =====
+const actinContainer = document.createElement("div");
+actinContainer.style.display="grid";
+actinContainer.style.gridTemplateColumns="repeat(15,60px)";
+actinContainer.style.gap="4px";
+actinContainer.style.justifyContent="center";
+actinContainer.style.marginTop="10px";
+
+elements.filter(e=>e.number>=89 && e.number<=103).forEach(el=>{
+  const div = document.createElement("div");
+  div.classList.add("element", el.category);
+  div.innerHTML = `
+    <span class="number">${el.number}</span>
+    <span class="symbol">${el.symbol}</span>
+    <div class="tooltip">
+      ${el.name} (${el.symbol})<br>
+      Masa: ${el.mass}<br>
+      Grupo: ${el.group}, Período: ${el.period}<br>
+      Categoría: ${el.category}
+    </div>
+  `;
+  actinContainer.appendChild(div);
+});
+table.parentNode.appendChild(actinContainer);
+</script>
+
+</body>
+</html>

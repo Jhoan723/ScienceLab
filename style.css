@@ -1,0 +1,151 @@
+*{
+margin:0;
+padding:0;
+box-sizing:border-box;
+font-family:-apple-system,BlinkMacSystemFont,sans-serif;
+}
+
+body{
+
+background: radial-gradient(circle at top,#0f2027,#090a0f);
+color:white;
+overflow-x:hidden;
+
+}
+
+/* PARTICULAS */
+
+#particles{
+
+position:fixed;
+top:0;
+left:0;
+
+width:100%;
+height:100%;
+
+z-index:-1;
+
+}
+
+/* HEADER */
+
+header{
+
+display:flex;
+
+justify-content:space-between;
+
+align-items:center;
+
+padding:20px 40px;
+
+background:rgba(0,0,0,0.4);
+
+backdrop-filter:blur(10px);
+
+position:sticky;
+
+top:0;
+
+}
+
+#searchBar{
+
+padding:10px;
+
+border-radius:10px;
+
+border:none;
+
+background:#1e1e25;
+
+color:white;
+
+}
+
+/* HERO */
+
+.hero{
+
+text-align:center;
+
+padding:100px 20px;
+
+}
+
+.hero h2{
+
+font-size:40px;
+
+margin-bottom:10px;
+
+}
+
+/* CONTENEDOR */
+
+.container{
+
+display:grid;
+
+grid-template-columns:repeat(auto-fit,minmax(250px,1fr));
+
+gap:30px;
+
+padding:40px;
+
+}
+
+/* TARJETAS */
+
+.card{
+
+background:rgba(255,255,255,0.05);
+
+border-radius:20px;
+
+padding:30px;
+
+backdrop-filter:blur(10px);
+
+border:1px solid rgba(255,255,255,0.1);
+
+transition:0.4s;
+
+}
+
+.card:hover{
+
+transform:translateY(-10px) scale(1.03);
+
+box-shadow:0 10px 40px rgba(0,0,0,0.6);
+
+}
+
+/* BOTONES */
+
+button{
+
+padding:10px 20px;
+
+border-radius:12px;
+
+background:linear-gradient(45deg,#3b82f6,#2563eb);
+
+border:none;
+
+color:white;
+
+cursor:pointer;
+
+transition:0.3s;
+
+}
+
+button:hover{
+
+transform:scale(1.05);
+
+box-shadow:0 5px 20px rgba(59,130,246,0.5);
+
+}
